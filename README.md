@@ -21,7 +21,7 @@ It started as a joke next to [Blood](https://github.com/anomalyco/blood) and [Te
 ## Why Blood needs it
 
 - There is no watch mode. `blood run --watch` is [an open request](https://github.com/anomalyco/blood/issues/2531), and until then "each project needs its own script".
-- One bug in one request stops the whole web server. [Blood's docs](https://github.com/anomalyco/blood/blob/main/pkg/http/README.md) say "a process supervisor can restart the server". This is one.
+- One bug in one request stops the whole web server. [Blood's docs](https://github.com/anomalyco/blood/blob/dev/pkg/http/README.md) say "a process supervisor can restart the server". This is one.
 - `blood test` tests your code. Nothing tests the running program from the outside.
 
 None of that is only about Blood, so Sweat runs any command you can type.

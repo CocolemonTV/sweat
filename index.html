@@ -84,7 +84,7 @@ build    | [load] rejected unbound_name: nope is not bound
 build    |   --&gt; main.blood:27:45
 pulled something during the build (exit code 1).
 the old shop is still up.</pre></div>
-    <div class="rule"><div><h3>One bug doesn't close the shop</h3><p>In Blood, a bug in one request stops the whole web server. <a href="https://github.com/anomalyco/blood/blob/main/pkg/http/README.md">Their docs</a> say a process supervisor can restart it, so here's one. It also notices when an app is running but has stopped answering.</p></div><pre>shop     | blood trap: division_by_zero in shop:shop.App.Shop at main.blood:25
+    <div class="rule"><div><h3>One bug doesn't close the shop</h3><p>In Blood, a bug in one request stops the whole web server. <a href="https://github.com/anomalyco/blood/blob/dev/pkg/http/README.md">Their docs</a> say a process supervisor can restart it, so here's one. It also notices when an app is running but has stopped answering.</p></div><pre>shop     | blood trap: division_by_zero in shop:shop.App.Shop at main.blood:25
 shop dropped it (exit code 101). resting 1s.
 shop     | shop open on 3210
 shop is up. set 2 of 3.</pre></div>
