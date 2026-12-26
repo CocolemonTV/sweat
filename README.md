@@ -31,8 +31,9 @@ None of that is only about Blood, so Sweat runs any command you can type.
 You need Node 20 or newer.
 
 ```sh
-npm install -g github:CocolemonTV/sweat
-sweat run shop.sweat
+git clone https://github.com/CocolemonTV/sweat
+npm install -g ./sweat
+sweat test sweat/examples/shop.sweat   # try it on a pretend lemonade shop
 ```
 
 | | |
@@ -103,7 +104,6 @@ Leave out the `pulse` and it won't start: "`api` has no pulse. how would you kno
 | `shop.tears` | what people read when it breaks |
 
 ```sh
-git clone https://github.com/CocolemonTV/sweat
 cd sweat/examples/blood
 sweat run shop.sweat    # build it, open it, rebuild on every save
 sweat test shop.sweat   # visit it, then send 500 people
