@@ -125,6 +125,6 @@ tears docs shop.tears   # write docs.html
 
 You need [Blood](https://blood-lang.org/) (tested with 0.0.24) and [Tears](https://github.com/CocolemonTV/tears) for this one. `blood test` still tests the code inside.
 
-Tested on macOS. Linux should work. The Windows part is written and nobody has tried it.
+[Tested on every change](https://github.com/CocolemonTV/sweat/actions) on macOS, Linux and Windows, with a brand-new Blood project on each. On Windows your commands run in `cmd`, so write them the way `cmd` likes them. The Blood shop in `examples` uses `mkdir -p`, so that one is for macOS and Linux.
 
 Not affiliated with Blood. [MIT licensed](LICENSE).
