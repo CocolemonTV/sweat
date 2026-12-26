@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { parse, run } from './sweat.js';
 import { pretend } from './pretend.js';
+import { starter } from './starter.js';
 
 const wrong = (src, re) => assert.throws(() => parse(src), e => e.ours && e.line >= 1 && re.test(`${e.message} ${e.why}`), src);
 /** Runs a workout in pretend time. for: when to press ctrl+c. */
@@ -50,6 +52,17 @@ it('a failed or slow warmup stops everything, and the cooldown still happens', a
     const r = await gym(`${w} lift a "a" { pulse none } cooldown "c"`, c => c === 'w' ? plan : { dies: 10, code: 0 }); assert.equal(r.ok, false); assert.match(r.said, re); assert.doesNotMatch(r.said, /a is up/); assert.match(r.said, /cooldown: c/); assert.equal(r.on.size, 0);
   }
 });
+it('watch: a tool that finishes runs again on the next save, and a test still ends', async () => {
+  const src = 'lift tool "tool" { build "make" watch ".blood" pulse none }', plan = () => ({ dies: 300, code: 0 });
+  const r = await gym(src, plan, { stopAt: 20_000, during: (sleep, world) => sleep(5000).then(() => world.save('a.blood')) });
+  assert.equal(r.said.match(/tool finished\. save something to go again/g).length, 2); assert.equal(r.ok, true); assert.equal((await gym(src, plan, { testing: true })).ok, true);
+});
+it('new: a file that works for a Blood app, a Node app and an empty folder', () => {
+  const make = files => { const dir = mkdtempSync(join(tmpdir(), 'sweat-')); for (const [f, s] of Object.entries(files)) writeFileSync(join(dir, f), s); const made = starter(dir), prog = parse(made.text); return { ...made, l: prog.lifts[0], prog }; };
+  const shop = make({ 'package.blood': 'Package {\n name: "my-shop"\n}', 'main.blood': 'http.serve(3210)?', 'shop.tears': '' }); assert.equal(shop.l.name, 'my_shop'); assert.equal(shop.l.pulse, 'http://localhost:3210/'); assert.equal(shop.l.cry, 'tears read shop.tears'); assert.equal(shop.prog.forms.length, 1); assert.equal(shop.tip, '');
+  const dev = make({ 'package.json': '{"name":"@me/2site","scripts":{"dev":"vite --port 5173"}}' }); assert.equal(dev.l.cmd, 'npm run dev'); assert.equal(dev.l.watch, undefined); assert.match(dev.l.pulse, /5173/); assert.equal(dev.l.name, 'app2site');
+  assert.equal(make({ 'package.json': 'oops' }).l.cmd, 'node index.js'); assert.equal(make({}).l.pulse, null);
+});
 it('form: visits and commands, checked for what you said', async () => {
   const r = await gym('lift a "a" { pulse 1 } form "menu" "http://localhost:1/" { says "lemonade" under 1s } form "gone" "DELETE http://localhost:1/" { status 404 } form "words" "http://localhost:1/" { says "beer" } form "tool" "tool" { says "v1" }', c => c === 'tool' ? { dies: 5, code: 0, last: 'tool v1' } : {}, { testing: true });
   assert.equal(r.ok, false); assert.match(r.said, /good  menu[^]*BAD   gone: answered 200, not 404[^]*BAD   words: never said "beer"[^]*good  tool[^]*2 of 4 in good form/); assert.equal(r.on.size, 0);
@@ -71,11 +84,11 @@ it('test does the reps and goes home', async () => {
 
 // ---- with real programs
 const kids = []; after(() => kids.forEach(p => p.exitCode ?? p.kill('SIGINT'))); // a failed test leaves nothing running
-const cli = (args, cwd) => { const p = spawn(process.execPath, [new URL('cli.js', import.meta.url).pathname, ...args], { cwd }); kids.push(p); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; }); return { p, out: () => out, end: new Promise(r => p.on('close', r)), sees: async re => { for (let k = 0; k < 200; k++) { if (re.test(out)) return; await new Promise(r => setTimeout(r, 50)); } throw new Error(`never saw ${re} in:\n${out}`); } }; };
+const cli = (args, cwd) => { const p = spawn(process.execPath, [fileURLToPath(new URL('cli.js', import.meta.url)), ...args], { cwd }); kids.push(p); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; }); return { p, out: () => out, end: new Promise(r => p.on('close', r)), sees: async re => { for (let k = 0; k < 200; k++) { if (re.test(out)) return; await new Promise(r => setTimeout(r, 50)); } throw new Error(`never saw ${re} in:\n${out}`); } }; };
 const answers = port => fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false);
 
 it('the shop: survives a real crash, and ctrl+c leaves nothing behind', async () => {
-  const dir = new URL('examples', import.meta.url).pathname, a = cli(['run', 'shop.sweat'], dir);
+  const dir = fileURLToPath(new URL('examples', import.meta.url)), a = cli(['run', 'shop.sweat'], dir);
   await a.sees(/shop is up. set 1/); await fetch('http://127.0.0.1:3210/order?cups=0').catch(() => {}); await a.sees(/dropped it[^]*shop is up. set 2/); assert.equal(await answers(3210), true);
   const b = cli(['run', 'shop.sweat'], dir); assert.equal(await b.end, 1); assert.match(b.out(), /somebody is already on/); assert.equal(await answers(3210), true);
   a.p.kill('SIGINT'); assert.equal(await a.end, 0); assert.match(a.out(), /racked shop[^]*shop closed/); assert.equal(await answers(3210), false);

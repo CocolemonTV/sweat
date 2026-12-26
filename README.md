@@ -36,11 +36,23 @@ npm install -g ./sweat
 sweat test sweat/examples/shop.sweat   # try it on a pretend lemonade shop
 ```
 
+Then in your own project:
+
+```sh
+sweat new    # looks at your folder and writes a first file
+sweat run    # builds it, starts it, and does it again on every save
+```
+
+It knows Blood and Node projects, and writes a blank one for the rest. It works for command line tools too: they run, finish, and run again when you save.
+
 | | |
 |---|---|
+| `sweat new` | writes a first file for whatever is in this folder |
 | `sweat run` | starts everything and keeps it going. Ctrl+C puts it all away |
 | `sweat test` | starts everything, checks its form, does the reps, puts it all away |
 | `sweat check` | reads the file and starts nothing |
+
+They use the `.sweat` file in the folder you're in. If there are two, say which one.
 
 `run` and `test` exit 1 if something went wrong, so they work in CI.
 

@@ -159,7 +159,11 @@ export async function run(prog, host, { testing = false, signal } = {}) {
       if (over) return;
       await bar.rack(); held.delete(l.name);
       if (why === REBUILT) { set = 0; continue; }
-      if (!why) { mark(l, 'finished'); say('', `${l.name} finished.`); up.get(l.name).set(true); return; }
+      if (!why) {
+        mark(l, 'finished'); up.get(l.name).set(true); if (!l.watch || testing) { say('', `${l.name} finished.`); return; }
+        say('', `${l.name} finished. save something to go again.`); // a tool, not a server: the next save runs it again
+        do await Promise.race([ended, edits.next]); while (!over && !await rebuild(l, edits)); if (over) return; set = 0; continue;
+      }
       if (now() - standing.since > WELL) set = 1; // it earned its sets back
       if (set >= l.sets) { if (await stuck(`${l.name} ${why}. that was set ${set} of ${l.sets}, and there's nothing left.`, tail)) return; set = 0; continue; }
       mark(l, 'resting', set); say('', `${l.name} ${why}. resting ${nice(l.rest)}.`);

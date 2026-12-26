@@ -116,7 +116,7 @@ fails { std.sys.IoError, Closed } {
     You can come back tomorrow.</pre></div>
     </div>
     <p class="note">The <a href="https://github.com/CocolemonTV/sweat/tree/main/examples/blood">whole shop</a> is in the repo. You can use one of them without the others.</p></section>
-  <section><h2>GET STARTED</h2><p>You need Node 20 or newer. <a href="https://github.com/CocolemonTV/sweat">Everything else is on GitHub.</a></p><div class="how"><button data-how="cmd">Terminal</button><button data-how="friend">Friend</button></div><div class="cmd"><code></code><button id="copy">Copy</button></div></section>
+  <section><h2>GET STARTED</h2><p><code>sweat new</code> looks at your folder and writes the first file for you. You need Node 20 or newer. <a href="https://github.com/CocolemonTV/sweat">Everything else is on GitHub.</a></p><div class="how"><button data-how="cmd">Terminal</button><button data-how="friend">Friend</button></div><div class="cmd"><code></code><button id="copy">Copy</button></div></section>
   </main>
   <footer>Not affiliated with <a href="https://github.com/anomalyco/blood">Blood</a>, which is a real language with a real compiler. If you'd rather cry, there's <a href="../tears/">Tears</a>. Made by <a href="https://cocolemon.tv/">Cocolemon</a>.</footer>
 </div>
@@ -129,7 +129,7 @@ const RULES = [
   ['Everybody has a pulse', 'Say how to tell that it\'s alive, or it won\'t start.', 'lift api "node api.js"'],
   ['You train at your own gym', 'Sending 500 people to somebody else\'s site is an attack. The crowd only goes to your own computer.', 'lift api "node api.js" { pulse 3000 }\nreps 500 "https://example.com/"'],
   ['Somebody has to go first', 'It works out the order before it starts anything.', 'lift api "node api.js" { pulse 3000 after db }\nlift db "postgres" { pulse 5432 after api }']];
-const HOW = { cmd: 'git clone https://github.com/CocolemonTV/sweat\nnpm install -g ./sweat', friend: 'hey can you help me set up Sweat. any day but leg day' };
+const HOW = { cmd: 'git clone https://github.com/CocolemonTV/sweat\nnpm install -g ./sweat\n\ncd your-app\nsweat new\nsweat run', friend: 'hey can you help me set up Sweat. any day but leg day' };
 
 let stop, bad = false;
 const wet = n => document.documentElement.style.setProperty('--wet', n);
