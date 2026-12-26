@@ -59,7 +59,8 @@ it('watch: a tool that finishes runs again on the next save, and a test still en
 });
 it('new: a file that works for a Blood app, a Node app and an empty folder', () => {
   const make = files => { const dir = mkdtempSync(join(tmpdir(), 'sweat-')); for (const [f, s] of Object.entries(files)) writeFileSync(join(dir, f), s); const made = starter(dir), prog = parse(made.text); return { ...made, l: prog.lifts[0], prog }; };
-  const shop = make({ 'package.blood': 'Package {\n name: "my-shop"\n}', 'main.blood': 'http.serve(3210)?', 'shop.tears': '' }); assert.equal(shop.l.name, 'my_shop'); assert.equal(shop.l.pulse, 'http://localhost:3210/'); assert.equal(shop.l.cry, 'tears read shop.tears'); assert.equal(shop.prog.forms.length, 1); assert.equal(shop.tip, '');
+  const shop = make({ 'package.blood': 'Package {\n name: "my-shop"\n deps: [\n  Dep { name: "http" }\n ]\n}', 'main.blood': 'http.serve(3210)?', 'shop.tears': '' }); assert.equal(shop.l.name, 'my_shop'); assert.equal(shop.l.pulse, 'http://localhost:3210/'); assert.equal(shop.l.cry, 'tears read shop.tears'); assert.equal(shop.prog.forms.length, 1); assert.equal(shop.prog.warmups[0].cmd, 'blood pkg fetch'); assert.equal(shop.tip, '');
+  const there = mkdtempSync(join(tmpdir(), 'sweat-')); writeFileSync(join(there, 'package.blood'), 'Package { name: "hi" }'); const pc = parse(starter(there, true).text); assert.equal(pc.lifts[0].cmd, 'out\\hi.exe'); assert.equal(pc.warmups[0].cmd, 'if not exist out mkdir out');
   const dev = make({ 'package.json': '{"name":"@me/2site","scripts":{"dev":"vite --port 5173"}}' }); assert.equal(dev.l.cmd, 'npm run dev'); assert.equal(dev.l.watch, undefined); assert.match(dev.l.pulse, /5173/); assert.equal(dev.l.name, 'app2site');
   assert.equal(make({ 'package.json': 'oops' }).l.cmd, 'node index.js'); assert.equal(make({}).l.pulse, null);
 });
@@ -83,15 +84,17 @@ it('test does the reps and goes home', async () => {
 });
 
 // ---- with real programs
-const kids = []; after(() => kids.forEach(p => p.exitCode ?? p.kill('SIGINT'))); // a failed test leaves nothing running
-const cli = (args, cwd) => { const p = spawn(process.execPath, [fileURLToPath(new URL('cli.js', import.meta.url)), ...args], { cwd }); kids.push(p); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; }); return { p, out: () => out, end: new Promise(r => p.on('close', r)), sees: async re => { for (let k = 0; k < 200; k++) { if (re.test(out)) return; await new Promise(r => setTimeout(r, 50)); } throw new Error(`never saw ${re} in:\n${out}`); } }; };
+// Windows can't send ctrl+c to one program. There, a message does the same thing from the inside.
+const win = process.platform === 'win32', HEARS = win ? ['--import', "data:text/javascript,process.on('message',s=>process.emit(s));process.channel.unref()"] : [];
+const press = (p, s) => { if (p.exitCode === null) win ? p.connected && p.send(s) : p.kill(s); }, kids = []; after(() => kids.forEach(p => press(p, 'SIGINT'))); // a failed test leaves nothing running
+const cli = (args, cwd) => { const p = spawn(process.execPath, [...HEARS, fileURLToPath(new URL('cli.js', import.meta.url)), ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe', ...win ? ['ipc'] : []] }); kids.push(p); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; }); return { p, out: () => out, end: new Promise(r => p.on('close', r)), sees: async re => { for (let k = 0; k < 200; k++) { if (re.test(out)) return; await new Promise(r => setTimeout(r, 50)); } throw new Error(`never saw ${re} in:\n${out}`); } }; };
 const answers = port => fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false);
 
 it('the shop: survives a real crash, and ctrl+c leaves nothing behind', async () => {
   const dir = fileURLToPath(new URL('examples', import.meta.url)), a = cli(['run', 'shop.sweat'], dir);
   await a.sees(/shop is up. set 1/); await fetch('http://127.0.0.1:3210/order?cups=0').catch(() => {}); await a.sees(/dropped it[^]*shop is up. set 2/); assert.equal(await answers(3210), true);
   const b = cli(['run', 'shop.sweat'], dir); assert.equal(await b.end, 1); assert.match(b.out(), /somebody is already on/); assert.equal(await answers(3210), true);
-  a.p.kill('SIGINT'); assert.equal(await a.end, 0); assert.match(a.out(), /racked shop[^]*shop closed/); assert.equal(await answers(3210), false);
+  press(a.p, 'SIGINT'); assert.equal(await a.end, 0); assert.match(a.out(), /racked shop[^]*shop closed/); assert.equal(await answers(3210), false);
   const c = cli(['test', 'shop.sweat'], dir); assert.equal(await c.end, 0, c.out()); assert.match(c.out(), /500 reps[^]*dropped 0[^]*good workout/); assert.equal(await answers(3210), false);
 });
 it('watch, for real: save a file and the new one is running', async () => {
@@ -100,11 +103,11 @@ it('watch, for real: save a file and the new one is running', async () => {
   const a = cli(['run', 'a.sweat'], dir), says = () => fetch('http://127.0.0.1:3212/').then(r => r.text()); await a.sees(/a is up/); assert.equal(await says(), 'old');
   writeFileSync(join(dir, 'shop.mjs'), 'oh no('); await a.sees(/the old a is still up/); assert.equal(await says(), 'old');
   shop('new'); await a.sees(/still up[^]*shop.mjs changed[^]*a is up/); assert.equal(await says(), 'new'); writeFileSync(join(dir, 'made.mjs'), '// Code generated by a tool from x. DO NOT EDIT.\n1'); await new Promise(r => setTimeout(r, 500)); assert.doesNotMatch(a.out(), /made.mjs changed/);
-  a.p.kill('SIGINT'); assert.equal(await a.end, 0); assert.equal(await answers(3212), false);
+  press(a.p, 'SIGINT'); assert.equal(await a.end, 0); assert.equal(await answers(3212), false);
 });
 it('racking a program also racks what it started, even if it ignores you', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'sweat-'));
   writeFileSync(join(dir, 'kid.mjs'), "process.on('SIGTERM', () => {}); import('node:http').then(h => h.createServer((q, r) => r.end('hi')).listen(3211, '127.0.0.1'));");
-  writeFileSync(join(dir, 'a.sweat'), `lift a "node kid.mjs & wait" { pulse 3211 }`);
-  const a = cli(['run', 'a.sweat'], dir); await a.sees(/a is up/); a.p.kill('SIGTERM'); await a.end; assert.equal(await answers(3211), false);
+  writeFileSync(join(dir, 'a.sweat'), `lift a "node kid.mjs${win ? '' : ' & wait'}" { pulse 3211 }`);
+  const a = cli(['run', 'a.sweat'], dir); await a.sees(/a is up/); press(a.p, 'SIGTERM'); await a.end; assert.equal(await answers(3211), false);
 });

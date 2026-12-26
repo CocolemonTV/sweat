@@ -1,14 +1,32 @@
 name: test
 on: [push, pull_request, workflow_dispatch]
 permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-latest, windows-latest], node: [20, 24] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: "${{ matrix.node }}" }
       - run: node --test --test-timeout=60000
       - run: node cli.js test examples/shop.sweat
+      - name: Get Blood
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          case $RUNNER_OS in Windows) f=windows-x86_64.zip;; macOS) f=macos-arm64.tar.gz;; *) f=linux-x86_64.tar.gz;; esac
+          f=blood-0.0.24-$f; mkdir -p "$RUNNER_TEMP/blood" && cd "$RUNNER_TEMP/blood"
+          gh release download v0.0.24 --repo anomalyco/blood --pattern "$f" --pattern SHA256SUMS.txt
+          awk -v f="$f" '$2 == f || $2 == "*" f' SHA256SUMS.txt > want && test -s want
+          if command -v sha256sum > /dev/null; then sha256sum -c want; else shasum -a 256 -c want; fi
+          case $f in *.zip) unzip -q "$f";; *) tar -xzf "$f";; esac
+          d=$(dirname "$(find "$PWD" \( -name blood -o -name blood.exe \) -type f | head -1)")
+          if [ $RUNNER_OS = Windows ]; then d=$(cygpath -w "$d"); fi; echo "$d" >> "$GITHUB_PATH"
+      - name: A new Blood project, from nothing
+        shell: bash
+        run: |
+          npm install -g . && cd "$RUNNER_TEMP" && blood new hi && cd hi
+          sweat new && cat hi.sweat && sweat test

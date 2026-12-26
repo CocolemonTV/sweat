@@ -3,6 +3,8 @@
 //   shop.sweat   how it's built, started, watched and picked back up
 //   shop.tears   what people read when it breaks
 
+warmup "blood pkg fetch"
+
 lift shop "./out/shop" {
     build "mkdir -p out && tears blood shop.tears shop.open --to owner && blood build --dev -o out/shop"
     watch ".blood .tears"
