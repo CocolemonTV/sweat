@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sweat keeps your app running</title>
+<meta name="description" content="A small language that builds your app, starts it, tests it and picks it back up when it drops.">
+<meta property="og:title" content="Sweat"><meta property="og:description" content="A small language that builds your app, starts it, tests it and picks it back up when it drops."><meta property="og:image" content="https://cocolemon.tv/sweat/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231c2c5e' d='M2 11h5v10H2zM7 7h5v18H7zM12 14h8v4h-8zM20 7h5v18h-5zM25 11h5v10h-5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Sometype+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--wet:0;--pad:clamp(18px,5vw,64px)}
+:root{--bg:#c3c6ca;--ink:#17203a;--soft:#424a5e;--print:#1c2c5e;--line:#17203a55;--field:#dcdee1;--out:#17203a;--outink:#eef0f3;--on:#fff;--display:Graduate,Rockwell,serif;--text:"Sometype Mono",ui-monospace,monospace}
+
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:500 16px/1.6 var(--text);position:relative;overflow-x:hidden;min-height:100vh}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--print);outline-offset:3px}
+h1,h2,h3,p,pre{margin:0}
+
+/* the cloth and the paper */
+.stuff{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.stuff{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .18 0 0 0 .9 -.32'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+
+.collar,.patch{position:absolute}
+.collar{left:50%;top:-190px;width:min(560px,84vw);height:270px;translate:-50% 0;border-radius:50%;background:#8b9098;border:17px solid #aeb2b8;box-shadow:0 0 0 2px #7f858e,inset 0 0 0 2px #7f858e,inset 0 -20px 30px #0003}
+.patch{background:radial-gradient(closest-side,#6b7381b8 55%,#6b738188 78%,#6b738100);mix-blend-mode:multiply;filter:url(#edge);transition:scale .5s,opacity .5s;opacity:calc(.35 + var(--wet)*.65)}
+.p1{left:50%;top:-80px;width:min(620px,96vw);height:330px;translate:-50% 0;scale:calc(.8 + var(--wet)*.6)}
+.p2,.p3{top:230px;width:420px;height:560px;scale:calc(.55 + var(--wet)*.75)}.p2{left:-240px}.p3{right:-240px}
+
+.wrap{max-width:1180px;margin:auto;padding:0 var(--pad)}
+
+header{padding:74px 0 34px}
+header{text-align:center;padding-top:138px}
+.over,.under{font:400 clamp(13px,1.9vw,21px)/1.2 var(--display);letter-spacing:.26em;color:var(--print)}
+h1{font:400 clamp(76px,17vw,212px)/.95 var(--display);color:var(--print);margin:.04em 0 .1em}
+h1{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.7'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23c)'/%3E%3C/svg%3E")}
+
+.pitch{font-size:clamp(16px,1.7vw,19px);max-width:60ch;margin-top:20px}.pitch{margin-inline:auto}
+.warn{color:var(--soft);margin-top:10px}
+
+.play{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);background:var(--field)}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;border-bottom:2px solid var(--ink);padding:6px 8px 6px 18px}
+.bar button.ex{background:none;border:0;min-height:44px;padding:0 2px;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px}.bar button.ex:hover,.bar button.ex[aria-pressed=true]{text-decoration-color:currentColor}
+.go{background:var(--print);color:var(--on);border:0;min-height:44px;padding:0 22px;font-weight:700}.go:hover{background:var(--ink)}#run{margin-left:auto}
+textarea,#out{display:block;width:100%;height:420px;border:0;padding:18px;resize:none;font-size:15px;line-height:1.55;background:none;white-space:pre;overflow:auto;tab-size:4}
+textarea:focus-visible,#out:focus-visible{outline-offset:-3px}
+#out{background:var(--out);color:var(--outink);white-space:pre-wrap;margin:0;font-family:inherit}
+
+.state{grid-column:1/-1;border-top:2px solid var(--ink);padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;font-size:15px;min-height:48px}
+.state button{background:none;border:2px solid var(--ink);min-height:44px;padding:0 14px}.state button:hover{background:var(--ink);color:var(--on)}.state .who{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.state b{margin-right:6px}
+
+section{padding:72px 0 0}h2{font:400 clamp(24px,3.2vw,38px)/1.2 var(--display);color:var(--print);margin-bottom:26px}
+
+.rule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 44px;padding:26px 0;border-top:2px solid var(--line)}
+.rule h3{font-size:19px;line-height:1.35;margin-bottom:8px}.rule p{max-width:46ch}
+.rule pre{background:var(--out);color:var(--outink);padding:14px 18px;font:inherit;font-size:14.5px;line-height:1.5;white-space:pre-wrap}
+.rule button{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 28px}.three h3{font-size:19px}.three p{margin-bottom:12px}.three pre{background:var(--field);border:2px solid var(--ink);padding:14px 16px;font:inherit;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{color:var(--soft);margin-top:12px;font-size:15px}
+.how{display:flex;gap:22px;margin-bottom:10px}.how button{background:none;border:0;border-bottom:3px solid transparent;padding:0;min-height:44px}.how [aria-pressed=true]{border-color:currentColor;font-weight:700}
+.cmd{display:flex;gap:18px;justify-content:space-between;align-items:center;background:var(--field);border:2px solid var(--ink);padding:8px 8px 8px 18px}.cmd code{font:inherit;white-space:pre-wrap}.cmd button{background:none;border:0;min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+footer{padding:80px 0 60px;color:var(--soft)}
+@media(max-width:760px){.collar{top:-222px}header{padding-top:92px}.play,.rule{grid-template-columns:minmax(0,1fr)}textarea{height:330px}#out{height:250px;border-top:2px solid var(--ink)}.p2,.p3{width:260px}.p2{left:-170px}.p3{right:-170px}.bar{gap:0 14px}#run{margin-left:0}.go{flex:1 0 40%}.three{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="edge" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="46"/></filter>
+</svg>
+<div class="stuff" aria-hidden="true"><div class="collar"></div><div class="patch p1"></div><div class="patch p2"></div><div class="patch p3"></div></div>
+<div class="wrap">
+  <main>
+  <header><p class="over">PROPERTY OF</p><h1>SWEAT</h1><p class="under">LANGUAGE DEPT.</p>
+    <p class="pitch">It builds your app, starts it, checks its pulse and picks it back up when it drops. You write one small file.</p>
+    <p class="warn">Made for <a href="https://blood-lang.org/">Blood</a>. Works with anything you can start from a terminal.</p></header>
+  <div class="play"><div class="bar"><button class="ex" data-file="shop">shop.sweat</button><button class="ex" data-file="team">team.sweat</button><button id="run" class="go">sweat run</button><button id="test" class="go">sweat test</button></div>
+    <textarea aria-label="Sweat file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><pre id="out" tabindex="0" aria-live="polite" aria-label="Output"></pre><div class="state"></div></div>
+  <p class="note">The language is running for real in this page. The programs it starts are pretend, so go ahead and crash one.</p>
+  <section><h2>WHY BLOOD NEEDS A GYM</h2>
+    <div class="rule"><div><h3>Save a file, get a new app</h3><p>Blood has no watch mode yet. It's <a href="https://github.com/anomalyco/blood/issues/2531">on their list</a>. Sweat builds on every save, and the old app stays up until the new one is ready. If the build fails, the old one just keeps going.</p></div><pre>main.blood changed.
+build    | [load] rejected unbound_name: nope is not bound
+build    |   --&gt; main.blood:27:45
+pulled something during the build (exit code 1).
+the old shop is still up.</pre></div>
+    <div class="rule"><div><h3>One bug doesn't close the shop</h3><p>In Blood, a bug in one request stops the whole web server. <a href="https://github.com/anomalyco/blood/blob/main/pkg/http/README.md">Their docs</a> say a process supervisor can restart it, so here's one. It also notices when an app is running but has stopped answering.</p></div><pre>shop     | blood trap: division_by_zero in shop:shop.App.Shop at main.blood:25
+shop dropped it (exit code 101). resting 1s.
+shop     | shop open on 3210
+shop is up. set 2 of 3.</pre></div>
+    <div class="rule"><div><h3>It tests the app that's running</h3><p><code>blood test</code> checks your code. <code>sweat test</code> starts the real thing, visits it, sends it a crowd and puts it away again. It fails your CI if anything was wrong.</p></div><pre>  good  the menu (2ms)
+  good  eleven cups (1ms)
+  good  a wrong door (1ms)
+3 of 3 in good form.
+500 reps on http://localhost:3210/, 20 at a time, in 68ms.
+  half under 2ms, 95% under 7ms, slowest 12ms. dropped 0.
+racked shop.
+good workout.</pre></div>
+  </section>
+  <section><h2>GYM RULES</h2><div id="rules"></div></section>
+  <section id="all-three"><h2>BLOOD, SWEAT AND TEARS</h2><p class="pitch" style="margin:0 0 26px">One lemonade shop in three files, the way a web page is HTML, CSS and JavaScript.</p>
+    <div class="three">
+      <div><h3>main.blood</h3><p>What the shop does.</p><pre>pub fn open()
+needs { std.sys.Host }
+fails { std.sys.IoError, Closed } {
+    // squeeze lemons
+}</pre></div>
+      <div><h3>shop.sweat</h3><p>How it's built, started and tested.</p><pre>lift shop "./out/shop" {
+    build "blood build -o out/shop"
+    watch ".blood .tears"
+    pulse 3210
+    cry "tears read shop.tears"
+}</pre></div>
+      <div><h3>shop.tears</h3><p>What people read when it breaks.</p><pre>when shop.Closed.NoLemons
+    We ran out of lemons.
+    You can come back tomorrow.</pre></div>
+    </div>
+    <p class="note">The <a href="https://github.com/CocolemonTV/sweat/tree/main/examples/blood">whole shop</a> is in the repo. You can use one of them without the others.</p></section>
+  <section><h2>GET STARTED</h2><p>You need Node 20 or newer. <a href="https://github.com/CocolemonTV/sweat">Everything else is on GitHub.</a></p><div class="how"><button data-how="cmd">Terminal</button><button data-how="friend">Friend</button></div><div class="cmd"><code></code><button id="copy">Copy</button></div></section>
+  </main>
+  <footer>Not affiliated with <a href="https://github.com/anomalyco/blood">Blood</a>, which is a real language with a real compiler. If you'd rather cry, there's <a href="../tears/">Tears</a>. Made by <a href="https://cocolemon.tv/">Cocolemon</a>.</footer>
+</div>
+<script type="module">
+import { parse, run, report } from './sweat.js';
+import { pretend } from './pretend.js';
+const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
+
+const RULES = [
+  ['Everybody has a pulse', 'Say how to tell that it\'s alive, or it won\'t start.', 'lift api "node api.js"'],
+  ['You train at your own gym', 'Sending 500 people to somebody else\'s site is an attack. The crowd only goes to your own computer.', 'lift api "node api.js" { pulse 3000 }\nreps 500 "https://example.com/"'],
+  ['Somebody has to go first', 'It works out the order before it starts anything.', 'lift api "node api.js" { pulse 3000 after db }\nlift db "postgres" { pulse 5432 after api }']];
+const HOW = { cmd: 'npm install -g github:CocolemonTV/sweat', friend: 'hey can you help me set up Sweat. any day but leg day' };
+
+let stop, bad = false;
+const wet = n => document.documentElement.style.setProperty('--wet', n);
+async function go(testing) {
+  stop?.abort(); const me = stop = new AbortController(), src = $('textarea').value, out = $('#out'), here = () => me === stop;
+  const say = (who, s) => { if (!here()) return; out.textContent += (who ? `${who} | ${s}` : s) + '\n'; out.scrollTop = out.scrollHeight; };
+  out.textContent = ''; $('.state').textContent = ''; wet(0); bad = false;
+  let prog; try { prog = parse(src); } catch (e) { if (!e.ours) throw e; return say('', report(e, 'shop.sweat', src)); }
+  const btn = testing ? $('#test') : $('#run'), name = btn.textContent, builds = new Set(prog.lifts.map(l => l.build)), lifts = new Map(prog.lifts.map(l => [l.cmd, l]));
+  btn.textContent = 'ctrl+c'; btn.dataset.stop = name;
+  const plan = cmd => lifts.has(cmd) ? { up: 700 } : builds.has(cmd) ? { dies: 900, code: bad ? 1 : 0, last: bad ? "main.blood:23: expected } and got a sandwich" : 'ok: built' } : { dies: 500, code: 0 };
+  const world = pretend({ sleep: ms => new Promise(r => setTimeout(r, ms)), now: () => performance.now(), say, mark(who, state, set) { if (!here()) return; const l = prog.lifts.find(l => l.name === who); if (state === 'up') wet((set - 1) / Math.max(1, l.sets - 1)); panel(l, state, set); } }, plan);
+  world.ask = async ({ url }) => ({ status: /nope/.test(url) ? 404 : 200, text: /order/.test(url) ? '6 seconds a cup' : 'lemonade' });
+  $('.state').innerHTML = prog.lifts.map((_, i) => `<div class="who" data-lift="${i}"></div>`).join('');
+  const panel = (l, state, set) => {
+    const row = $(`[data-lift="${prog.lifts.indexOf(l)}"]`), up = state === 'up', act = (k, t) => `<button data-do="${k}">${t}</button>`;
+    row.innerHTML = `<b></b>${up && !testing ? act('crash', 'Crash it') + act('freeze', 'Freeze it') : ''}${l.watch && !testing && (up || state === 'waiting') ? act('save', 'Save a fix') + act('bad', 'Save a typo') : ''}`;
+    row.firstChild.textContent = `${l.name}: ${state}${set ? `, set ${set} of ${l.sets}` : ''}`;
+    row.onclick = e => { const k = e.target.dataset.do, bar = world.on.get(l.cmd); if (!k) return;
+      if (k === 'crash') bar?.crash('blood trap: division_by_zero at main.blood:23', 101); else if (k === 'freeze') { if (bar) bar.frozen = true; say('', `(${l.name} has stopped answering. give it three beats.)`); } else { bad = k === 'bad'; world.save('main.blood'); } };
+  };
+  const { ok } = await run(prog, world, { testing, signal: me.signal });
+  if (!here()) return; if (testing) say('', ok ? 'good workout.' : 'bad workout.'); $('.state').textContent = ''; btn.textContent = name; delete btn.dataset.stop;
+}
+/** Stops what's running, the way ctrl+c does. */
+function quit() { all('.go').forEach(b => { if (b.dataset.stop) { b.textContent = b.dataset.stop; delete b.dataset.stop; } }); }
+async function file(f) { all('[data-file]').forEach(b => b.setAttribute('aria-pressed', b.dataset.file === f)); const r = await fetch(`examples/page/${f}.sweat`); if (r.ok) { $('textarea').value = await r.text(); quit(); go(false); } }
+function how(k) { all('[data-how]').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === k)); $('.cmd code').textContent = HOW[k]; $('#copy').textContent = 'Copy'; }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.file) file(d.file);
+  else if (d.how) how(d.how);
+  else if (b.id === 'copy') await navigator.clipboard.writeText($('.cmd code').textContent).then(() => b.textContent = 'Copied', () => b.textContent = 'Select it by hand');
+  else if (d.stop) stop.abort();
+  else if (b.matches('.go')) { quit(); go(b.id === 'test'); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) { quit(); go(false); } });
+
+// The errors shown are what the language really says.
+$('#rules').innerHTML = RULES.map(([h, p]) => `<div class="rule"><div><h3>${h}</h3><p>${p}</p></div><pre></pre></div>`).join('');
+RULES.forEach(([, , src], i) => { try { parse(src); } catch (e) { all('#rules pre')[i].textContent = report(e, 'shop.sweat', src); } });
+how('cmd'); file('shop');
+</script>
+</body>
+</html>

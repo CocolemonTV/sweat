@@ -1,0 +1,19 @@
+{
+  "name": "sweat-lang",
+  "version": "0.1.0",
+  "description": "Builds your app, starts it, tests it and picks it back up when it drops.",
+  "license": "MIT",
+  "homepage": "https://cocolemon.tv/sweat/",
+  "repository": "github:CocolemonTV/sweat",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "sweat": "cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,18 @@
+lift shop "./out/shop" {
+    build "blood build -o out/shop"
+    watch ".blood .tears"
+    pulse "http://localhost:3210/" every 2s
+    cry "tears read shop.tears"
+}
+
+// sweat test does these
+form "the menu" "http://localhost:3210/" {
+    says "lemonade"
+}
+form "a wrong door" "http://localhost:3210/nope" {
+    status 404
+}
+reps 500 "http://localhost:3210/" {
+    together 20
+    under 200ms
+}

@@ -1,0 +1,22 @@
+// Three files, three jobs.
+//   main.blood   what the shop does
+//   shop.sweat   how it's built, started, watched and picked back up
+//   shop.tears   what people read when it breaks
+
+lift shop "./out/shop" {
+    build "mkdir -p out && tears blood shop.tears shop.open --to owner && blood build --dev -o out/shop"
+    watch ".blood .tears"
+    pulse "http://localhost:3210/" every 2s
+    cry "tears read shop.tears --to owner"
+}
+
+// sweat test does all of these.
+form "the menu" "http://localhost:3210/" { says "lemonade" }
+form "eleven cups" "http://localhost:3210/order/11" { says "seconds a cup" }
+form "a wrong door" "http://localhost:3210/nope" { status 404 }
+
+// And 500 visits, 20 at a time.
+reps 500 "http://localhost:3210/" {
+    together 20
+    under 200ms
+}

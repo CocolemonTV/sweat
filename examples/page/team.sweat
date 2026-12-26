@@ -1,0 +1,18 @@
+warmup "npm install" spotter 2m
+
+lift db "postgres -D data" {
+    pulse 5432 every 2s
+}
+
+lift api "node api.js" {
+    after db
+    pulse "http://localhost:3000/health" every 2s
+    watch ".js"
+}
+
+lift site "npm run dev" {
+    after api
+    pulse 5173 every 2s
+}
+
+cooldown "echo go home"

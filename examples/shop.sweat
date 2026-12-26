@@ -1,0 +1,20 @@
+// Starts the shop, keeps it open, and says so if it can't.
+warmup "node --check shop.js" spotter 10s
+
+lift shop "node shop.js" {
+    pulse "http://localhost:3210/" every 2s
+    sets 3
+    rest 1s
+}
+
+// sweat test does all of these.
+form "the menu" "http://localhost:3210/" { says "lemonade" }
+form "a wrong door" "http://localhost:3210/nope" { status 404 }
+
+// And these: 500 visits, 20 at a time.
+reps 500 "http://localhost:3210/" {
+    together 20
+    under 200ms
+}
+
+cooldown "echo shop closed"
